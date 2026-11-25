@@ -23,6 +23,7 @@ namespace horusOps.Entities
         [Column("CANTIDAD")]
         public int Cantidad { get; set; }
 
+        [Range(typeof(decimal), "0.01", "99999999.99")]
         [Column("PRECIO_UNITARIO", TypeName = "decimal(10,2)")]
         public decimal PrecioUnitario { get; set; }
 
