@@ -10,11 +10,16 @@ namespace horusOps.Services
     {
         private readonly HorusOpsDbContext _context;
         private readonly ILogger<ProcesoService> _logger;
+        private readonly IVentaValidationService _ventaValidationService;
 
-        public ProcesoService(HorusOpsDbContext context, ILogger<ProcesoService> logger)
+        public ProcesoService(
+            HorusOpsDbContext context, 
+            ILogger<ProcesoService> logger,
+            IVentaValidationService ventaValidationService)
         {
             _context = context;
             _logger = logger;
+            _ventaValidationService = ventaValidationService;
         }
 
         public async Task<ResultadoEjecucionDto> EjecutarProcesoAsync(int IdProceso)
@@ -45,19 +50,32 @@ namespace horusOps.Services
             try
             {
                 var ventas = await _context.Ventas
+                    .Include(v => v.Detalles)
                     .AsTracking()
                     .ToListAsync();
 
-                var random = new Random();
-
                 foreach (var venta in ventas)
                 {
-                    var ocurrioError =
-                        random.Next(0, 100) < proceso.ProbabilidadError;
+                    ejecucion.RegistrosProcesados++;
+
+                    var resultado = _ventaValidationService.ValidarVenta(venta);
 
                     LogProceso log;
 
-                    if (ocurrioError)
+                    if(resultado.EsValida)
+                    {
+
+                        log = new LogProceso
+                        {
+                            IdEjecucion = ejecucion.IdEjecucion,
+                            FechaLog = DateTime.Now,
+                            NivelLog = "INFO",
+                            MensajeLog =
+                                  $"Venta {venta.IdVenta} validada correctamente.",
+                            DetalleError = null
+                        };
+                    }
+                    else
                     {
                         ejecucion.CantidadErrores++;
 
@@ -67,23 +85,10 @@ namespace horusOps.Services
                             FechaLog = DateTime.Now,
                             NivelLog = "ERROR",
                             MensajeLog =
-                                $"Error al procesar venta {venta.IdVenta}.",
-                            DetalleError =
-                                "Error simulado durante el procesamiento."
-                        };
-                    }
-                    else
-                    {
-                        ejecucion.RegistrosProcesados++;
-
-                        log = new LogProceso
-                        {
-                            IdEjecucion = ejecucion.IdEjecucion,
-                            FechaLog = DateTime.Now,
-                            NivelLog = "INFO",
-                            MensajeLog =
-                                $"Venta {venta.IdVenta} procesada correctamente.",
-                            DetalleError = null
+                                  $"La venta {venta.IdVenta} no supero las validaciones.",
+                            DetalleError = string.Join(
+                                Environment.NewLine,
+                                resultado.Errores)
                         };
                     }
 
@@ -131,7 +136,7 @@ namespace horusOps.Services
                         "de la ejecución {IdEjecucion}.",
                         ejecucion.IdEjecucion);
                 }
-
+                
                 throw;
             }
 

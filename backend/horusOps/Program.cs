@@ -18,7 +18,9 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddScoped<IProcesoService, ProcesoService>();
+builder.Services.AddScoped<IVentaPruebaService, VentaPruebaService>();
 builder.Services.AddScoped<VentaService>();
+builder.Services.AddScoped<IVentaValidationService, VentaValidationService>();
 
 var app = builder.Build();
 

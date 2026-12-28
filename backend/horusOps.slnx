@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="horusOps.tests/horusOps.tests.csproj" Id="cf161ea6-a04a-4675-b9b6-14d08366c730" />
   <Project Path="horusOps/horusOps.csproj" />
 </Solution>
